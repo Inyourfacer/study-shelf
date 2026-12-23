@@ -23,13 +23,17 @@ class Query {
   constructor(table) { this.t = 'public.' + table; this.where = []; }
   select(cols) { this.cols = cols; return this; }
   eq(c, v) { this.where.push(`${c} = ${lit(v)}`); return this; }
-  order(c) { this.by = c; return this; }
+  order(c, o = {}) { this.by = c + (o.ascending === false ? ' desc' : ''); return this; }
+  insert(row) { this.row = row; return this; }
+  update(row) { this.change = row; return this; }
   maybeSingle() { this.one = true; return this; }
   delete() { this.del = true; return this; }
   upsert(row, o = {}) { this.row = row; this.o = o; return this; }
   run() {
     const w = this.where.length ? ' where ' + this.where.join(' and ') : '';
     if (this.del) return sql(`delete from ${this.t}${w}`);
+    if (this.change) return sql(`update ${this.t} set ${Object.entries(this.change).map(([k, v]) => `${k} = ${lit(v)}`)}${w}`);
+    if (this.row && !this.o) return sql(`insert into ${this.t} (${Object.keys(this.row)}) values (${Object.values(this.row).map(lit)})`);
     if (this.row) {
       const c = Object.keys(this.row).filter(k => this.row[k] !== undefined);
       const conflict = this.o.onConflict || 'family_id,key';
@@ -93,6 +97,21 @@ test('the parent sees progress and can remove a guide', async () => {
   await api.signOut(); await api.signIn('dad', 'x'); await api.session();
   const p = await api.kidProgress(); assert.equal(p[ava.id].mo.done, 1); assert.ok(Date.parse(p[ava.id].mo.opened));
   await api.removeGuide('mo'); assert.deepEqual(await api.access(), {});
+});
+test('asking for a book, and answering', async () => {
+  await api.ask(dad, {title: "Dad's book", author: 'A', why: ''}); await assert.rejects(api.ask(dad, {title: ''}), /its title/);
+  await api.signOut(); await api.signIn('tablet', 'x'); await api.session();
+  await api.ask(ava, {title: 'Holes', author: '', why: "it's \"great\""});
+  assert.deepEqual((await api.requests(ava)).map(r => [r.title, r.why, r.status, r.kid]), [['Holes', "it's \"great\"", 'asked', ava.id]]);
+  assert.deepEqual(await api.requests(ben), []);
+  for (let i = 0; i < 9; i++) await api.ask(ava, {title: 'More ' + i, author: '', why: ''});
+  await assert.rejects(api.ask(ava, {title: 'Eleventh', author: '', why: ''}), /ten books/);
+  await api.signOut(); await api.signIn('dad', 'x'); await api.session();
+  const all = await api.requests(dad); assert.equal(all.length, 11);
+  const his = all.find(r => r.user), hers = all.find(r => r.title === 'Holes');
+  assert.deepEqual([his.name, his.user, hers.kid], ['Dad', dad.id, ava.id]); assert.ok(Date.parse(hers.at));
+  await api.answerRequest(hers.id, {status: 'shelf', slug: 'grown'}); await api.dropRequest(his.id);
+  const now = await api.requests(dad); assert.equal(now.length, 10); assert.equal(now.find(r => r.id === hers.id).status, 'shelf');
 });
 test('both parents share Money for Couples; the tablet can’t', {skip: sql(`select to_json(to_regclass('public.mfc_docs') is not null)`, null).data !== true && 'made without Money for Couples'}, async () => {
   const d = await api.couple(); assert.deepEqual(d.me, {seat: 'a', name: 'Dad', partner: 'Mom'});

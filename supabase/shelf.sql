@@ -10,6 +10,7 @@
 --           and sees how far each kid has got, but not what they wrote.
 --   device  (the kids' shared login) can only use the shelf_kid_ functions, which
 --           need that kid's PIN and only return books in that kid's section.
+--           The same goes for asking for a book: a kid sees only their own requests.
 --   Nobody can read the answers table directly, and parents can't see each other's.
 --
 -- Run once in the SQL Editor, after Bank of Dad's tables exist.
@@ -59,6 +60,22 @@ create table public.shelf_progress (
   unique (kid_id, slug),
   unique (user_id, slug)
 );
+
+-- Books someone would like a guide to. Asked by a kid or a parent; answered by a parent.
+create table public.shelf_requests (
+  id uuid primary key default gen_random_uuid(),
+  family_id uuid not null references public.families (id) on delete cascade,
+  kid_id uuid references public.kids (id) on delete cascade,
+  user_id uuid references auth.users (id) on delete cascade,
+  title text not null check (length(trim(title)) between 1 and 150),
+  author text not null default '' check (length(author) <= 150),
+  why text not null default '' check (length(why) <= 500),
+  status text not null default 'asked' check (status in ('asked', 'making', 'shelf', 'no')),
+  slug text check (slug ~ '^[a-z0-9-]{1,80}$'), -- the guide that answered it
+  created_at timestamptz not null default now(),
+  check (num_nonnulls(kid_id, user_id) = 1)
+);
+create index shelf_requests_family_idx on public.shelf_requests (family_id, created_at);
 
 -- ---------------------------------------------------------------------------
 -- Helpers
@@ -188,12 +205,37 @@ begin
   return jsonb_build_object('status', 'ok');
 end $$;
 
+create function public.shelf_kid_requests(p_kid uuid, p_pin text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare result text := public.check_kid_pin(p_kid, p_pin);
+begin
+  if result <> 'ok' then return jsonb_build_object('status', result); end if;
+  return jsonb_build_object('status', 'ok', 'requests', coalesce((
+    select jsonb_agg(jsonb_build_object('id', id, 'kid', kid_id, 'title', title, 'author', author, 'why', why,
+      'status', status, 'slug', slug, 'at', created_at) order by created_at desc)
+    from public.shelf_requests where kid_id = p_kid), '[]'::jsonb));
+end $$;
+
+create function public.shelf_kid_request(p_kid uuid, p_pin text, p_title text, p_author text, p_why text) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare result text := public.check_kid_pin(p_kid, p_pin); -- also holds this kid's PIN row, so two taps count one after the other
+begin
+  if result <> 'ok' then return jsonb_build_object('status', result); end if;
+  if (select count(*) from public.shelf_requests where kid_id = p_kid and status = 'asked') >= 10 then
+    return jsonb_build_object('status', 'too_many');
+  end if;
+  insert into public.shelf_requests (family_id, kid_id, title, author, why)
+    values (public.kid_family_id(p_kid), p_kid, trim(p_title), trim(coalesce(p_author, '')), trim(coalesce(p_why, '')));
+  return jsonb_build_object('status', 'ok');
+end $$;
+
 -- ---------------------------------------------------------------------------
 -- Access rules
 -- ---------------------------------------------------------------------------
 
 alter table public.shelf_guides enable row level security;
 alter table public.shelf_access enable row level security;
+alter table public.shelf_requests enable row level security;
 alter table public.shelf_progress enable row level security; -- no policies: functions only
 
 create policy "parents keep the guides" on public.shelf_guides for all to authenticated
@@ -205,20 +247,32 @@ create policy "parents choose the books" on public.shelf_access for all to authe
   with check (family_id = (select public.shelf_parent_family())
     and exists (select 1 from public.kids k where k.id = kid_id and k.family_id = shelf_access.family_id));
 
+create policy "parents see requests" on public.shelf_requests for select to authenticated
+  using (family_id = (select public.shelf_parent_family()));
+create policy "parents ask as themselves" on public.shelf_requests for insert to authenticated
+  with check (family_id = (select public.shelf_parent_family()) and user_id = (select auth.uid()) and kid_id is null);
+create policy "parents answer" on public.shelf_requests for update to authenticated
+  using (family_id = (select public.shelf_parent_family())) with check (family_id = (select public.shelf_parent_family()));
+create policy "parents delete" on public.shelf_requests for delete to authenticated
+  using (family_id = (select public.shelf_parent_family()));
+
 -- Supabase opens new tables and functions to its API roles by default: close them, then allow only what the app uses.
-revoke all on public.shelf_guides, public.shelf_access, public.shelf_progress from public, anon, authenticated;
+revoke all on public.shelf_guides, public.shelf_access, public.shelf_progress, public.shelf_requests from public, anon, authenticated;
 grant select, insert, update, delete on public.shelf_guides to authenticated;
 grant select, insert, delete on public.shelf_access to authenticated;
+grant select, delete, insert (family_id, user_id, title, author, why), update (status, slug) on public.shelf_requests to authenticated;
 
 revoke execute on function
   public.shelf_parent_family(), public.shelf_need_parent(), public.shelf_done(jsonb), public.shelf_merge(jsonb, jsonb),
   public.shelf_open(text), public.shelf_save(text, jsonb), public.shelf_my_progress(), public.shelf_kid_progress(),
-  public.shelf_kid_books(uuid, text), public.shelf_kid_open(uuid, text, text), public.shelf_kid_save(uuid, text, text, jsonb)
+  public.shelf_kid_books(uuid, text), public.shelf_kid_open(uuid, text, text), public.shelf_kid_save(uuid, text, text, jsonb),
+  public.shelf_kid_requests(uuid, text), public.shelf_kid_request(uuid, text, text, text, text)
   from public, anon, authenticated;
 grant execute on function
   public.shelf_parent_family(),
   public.shelf_open(text), public.shelf_save(text, jsonb), public.shelf_my_progress(), public.shelf_kid_progress(),
-  public.shelf_kid_books(uuid, text), public.shelf_kid_open(uuid, text, text), public.shelf_kid_save(uuid, text, text, jsonb)
+  public.shelf_kid_books(uuid, text), public.shelf_kid_open(uuid, text, text), public.shelf_kid_save(uuid, text, text, jsonb),
+  public.shelf_kid_requests(uuid, text), public.shelf_kid_request(uuid, text, text, text, text)
   to authenticated;
 
 commit;

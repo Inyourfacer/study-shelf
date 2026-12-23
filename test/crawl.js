@@ -70,7 +70,7 @@ window.pair = async () => {
     c(`[data-m="${mode}"]`); if (who) c(`[data-w="${who}"]`); await new Promise(r => setTimeout(r, 60));
     return {bar: document.querySelector('#modebar').innerText.replace(/\s+/g, ' '), main: document.querySelector('main').innerText};
   }, {mode, who});
-  const type = text => run(async text => { const t = [...document.querySelectorAll('main textarea, main input[type=text]')].filter(e => !e.readOnly && e.offsetParent)[0]; t.value = text; t.dispatchEvent(new Event('input', {bubbles: true})); await new Promise(r => setTimeout(r, 1500)); return t.id || t.placeholder; }, text);
+  const type = text => run(async text => { let t; for (let i = 0; i < 40 && !t; i++) { t = [...document.querySelectorAll('main textarea, main input[type=text]')].filter(e => !e.readOnly && e.offsetParent)[0]; if (!t) await new Promise(r => setTimeout(r, 50)); } t.value = text; t.dispatchEvent(new Event('input', {bubbles: true})); await new Promise(r => setTimeout(r, 1500)); return t.id || t.placeholder; }, text);
   const seen = word => run(w => [...document.querySelectorAll('main textarea, main input')].some(e => e.value.includes(w) && e.offsetParent) || document.querySelector('main').innerText.includes(w), word);
   await as('dad'); out.dadBar = (await go('ours', 'a')).bar; out.typed = await type('DAD-SECRET');
   await as('mom'); out.momBar = (await go('ours')).bar; out.momSeesDadAlone = await seen('DAD-SECRET'); await type('MOM-SECRET');

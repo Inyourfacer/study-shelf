@@ -97,10 +97,40 @@ insert into public.shelf_access (kid_id, slug, family_id) values (tests.kid('Ava
 select tests.be('tablet');
 select tests.ok(public.shelf_kid_open(tests.kid('Ava'), '1234', 'teen') -> 'doc' ? '/s/ans/late', 'and its answers are there if it comes back');
 
+-- ---------- Asking for a book ----------
+reset role; update public.kid_pins set locked_until = null, failed_attempts = 0; set role authenticated;
+select tests.be('tablet');
+select tests.ok(public.shelf_kid_request(tests.kid('Ava'), '1234', ' Holes ', null, 'It''s <b>good</b>') = '{"status":"ok"}', 'Ava asks for a book');
+select tests.ok(public.shelf_kid_requests(tests.kid('Ava'), '1234') #> '{requests,0}' @> '{"title":"Holes","author":"","why":"It''s <b>good</b>","status":"asked"}', 'and sees it, exactly as typed');
+select tests.ok(public.shelf_kid_requests(tests.kid('Ben'), '5678') = '{"status":"ok","requests":[]}', 'Ben doesn''t see it');
+select tests.ok(public.shelf_kid_requests(tests.kid('Ava'), '5678') = '{"status":"wrong"}', 'not even by asking for Ava''s with his PIN');
+select tests.ok(public.shelf_kid_request(tests.kid('Ava'), '5678', 'X', '', '') = '{"status":"wrong"}', 'nor can he ask in her name');
+select tests.throws(format($$select public.shelf_kid_request(%L, '1234', %L, '', '')$$, tests.kid('Ava'), x), 'violates', 'a request needs a sensible title') from unnest(array['  ', repeat('x', 151)]) x;
+select tests.throws(format($$select public.shelf_kid_request(%L, '1234', 'T', '', %L)$$, tests.kid('Ava'), repeat('x', 501)), 'violates', 'and a short reason');
+select public.shelf_kid_request(tests.kid('Ava'), '1234', 'Book ' || n, '', '') from generate_series(2, 10) n;
+select tests.ok(public.shelf_kid_request(tests.kid('Ava'), '1234', 'One more', '', '') = '{"status":"too_many"}', 'ten waiting at most');
+select tests.ok(tests.count('select * from public.shelf_requests') = 0, 'the tablet can''t list requests');
+select tests.throws($$insert into public.shelf_requests (family_id, user_id, title) values (public.my_family_id(), auth.uid(), 'x')$$, 'row-level security', 'or add one the parents'' way');
+select tests.be('sam');
+select tests.ok(tests.count('select * from public.shelf_requests') = 0, 'another family sees none');
+update public.shelf_requests set status = 'no'; delete from public.shelf_requests;
+select tests.be('mom');
+select tests.ok(tests.count($$select * from public.shelf_requests where status = 'asked'$$) = 10, 'a parent sees all ten, untouched by the other family');
+insert into public.shelf_requests (family_id, user_id, title) values (public.my_family_id(), auth.uid(), 'Mom''s pick');
+select tests.throws($$insert into public.shelf_requests (family_id, user_id, title) values (public.my_family_id(), '00000000-0000-0000-0000-00000000000d', 'x')$$, 'row-level security', 'a parent can''t ask in the other''s name');
+select tests.throws($$insert into public.shelf_requests (family_id, user_id, title) values (tests.fam('Theirs'), auth.uid(), 'x')$$, 'row-level security', 'or in another family');
+select tests.throws($$update public.shelf_requests set title = 'changed'$$, 'permission denied', 'or reword a request');
+update public.shelf_requests set status = 'shelf', slug = 'mo' where title = 'Holes';
+select tests.be('tablet');
+select tests.ok(public.shelf_kid_requests(tests.kid('Ava'), '1234') -> 'requests' @> '[{"title":"Holes","status":"shelf","slug":"mo"}]', 'Ava sees it''s on the shelf');
+select tests.ok(public.shelf_kid_request(tests.kid('Ava'), '1234', 'One more', '', '') = '{"status":"ok"}', 'and can ask for another');
+select tests.ok(tests.count('select 1 from public.kids where account_opened_on is not null') = 0, 'still no bank account opened');
+
 -- ---------- Not signed in ----------
 reset role; select tests.be('nobody'); set role anon;
 select tests.throws($$select * from public.shelf_guides$$, 'permission denied', 'signed out: no guides');
 select tests.throws($$select public.shelf_kid_books(gen_random_uuid(), '1234')$$, 'permission denied', 'signed out: no kid functions');
+select tests.throws($$select * from public.shelf_requests$$, 'permission denied', 'signed out: no requests');
 select tests.throws($$select public.shelf_open('mo')$$, 'permission denied', 'signed out: nothing opens');
 reset role;
 select tests.ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'shelf\_%' and has_function_privilege('anon', p.oid, 'execute')), 'no shelf function is open to the public');

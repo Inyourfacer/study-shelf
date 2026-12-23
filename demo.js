@@ -1,11 +1,11 @@
 /* The pretend family: everything stays in this browser. Used until the shelf is connected, and for testing. */
 import {merge, doneCount} from './progress.js';
 
-const KEY = 'shelf-demo-v1';
+const KEY = 'shelf-demo-v1', TOO_MANY = 'You’ve asked for ten books already. Wait for a parent to answer some.';
 const KIDS = [{id: 'ava', name: 'Ava', avatar: '🦊', pin: '1234'}, {id: 'ben', name: 'Ben', avatar: '🐢', pin: '1234'}];
 const PARENTS = [{id: 'dad', name: 'Dad', seat: 'a'}, {id: 'mom', name: 'Mom', seat: 'b'}];
 const FIRST = {ava: ['psychology-of-money-teen', 'sample-guide'], ben: ['money-seeds-kids', 'sample-guide']};
-const blank = () => ({access: null, progress: {}, couple: {}, removed: []});
+const blank = () => ({access: null, progress: {}, couple: {}, removed: [], requests: []});
 const load = () => { try { return Object.assign(blank(), JSON.parse(localStorage.getItem(KEY))); } catch { return blank(); } };
 const store = s => localStorage.setItem(KEY, JSON.stringify(s));
 
@@ -65,6 +65,17 @@ export async function demo(readMeta) {
       const st = load(); st.removed = st.removed.filter(x => x !== meta.slug); store(st);
     },
     async removeGuide(slug) { const st = load(); st.removed.push(slug); for (const k in st.access) st.access[k] = st.access[k].filter(x => x !== slug); store(st); },
+    async requests(person) {
+      return load().requests.filter(r => person.type === 'parent' || r.kid === person.id).map(r => ({...r, name: (PARENTS.find(p => p.id === r.user) || {}).name}));
+    },
+    async ask(person, {title, author, why}) {
+      if (!title) throw new Error('Which book? Type its title.');
+      const st = load(), mine = person.type === 'kid' ? {kid: person.id} : {user: person.id};
+      if (mine.kid && st.requests.filter(r => r.kid === mine.kid && r.status === 'asked').length >= 10) throw new Error(TOO_MANY);
+      st.requests.unshift({id: String(Math.random()), ...mine, title, author, why, status: 'asked', slug: null, at: new Date().toISOString()}); store(st);
+    },
+    async answerRequest(id, change) { const st = load(); Object.assign(st.requests.find(r => r.id === id), change); store(st); },
+    async dropRequest(id) { const st = load(); st.requests = st.requests.filter(r => r.id !== id); store(st); },
     async couple(person) {
       const me = PARENTS.find(p => p.id === person.id), other = PARENTS.find(p => p.id !== person.id);
       const listeners = new Set(); const tell = () => listeners.forEach(fn => fn(load().couple));

@@ -37,5 +37,7 @@ Sign in as a parent. Under **All books**, drop in each `.html` file from `study-
 - **On a device the kids share, sign in with the tablet login**, not a parent's. With a parent signed in, anyone holding the device can open the parent's side.
 - Signing out of the shelf also signs that device out of Bank of Dad, and the other way round, because both live at the same address.
 - Using the shelf never opens a kid's bank account or starts interest.
+- Edge keeps its own sign-in, so sign in there once too. Its natural voices send the text being read to Microsoft; answers aren't part of that.
+- Requests wait on the shelf: nothing is emailed. Parents see the count on the **Requests** tab when they open it.
 - Five wrong PINs lock that kid for a minute, in both apps.
 - A parent can change a kid's PIN, so a kid's answers are private by courtesy, not from a determined parent.

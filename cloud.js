@@ -10,7 +10,7 @@ const library = () => new Promise((ok, no) => {
   document.head.append(s);
 });
 const must = ({data, error}) => { if (error) throw new Error(error.message); return data; };
-const PIN = {wrong: 'That PIN isn’t right.', locked: 'Too many tries. Wait a minute, then try again.', no_pin: 'This kid has no PIN yet. Set one in Bank of Dad.', not_yours: 'This book isn’t in your section.'};
+const PIN = {wrong: 'That PIN isn’t right.', locked: 'Too many tries. Wait a minute, then try again.', no_pin: 'This kid has no PIN yet. Set one in Bank of Dad.', not_yours: 'This book isn’t in your section.', too_many: 'You’ve asked for ten books already. Wait for a parent to answer some.'};
 const kidMust = r => { const d = must(r); if (d.status !== 'ok') throw Object.assign(new Error(PIN[d.status] || d.status), {pin: d.status}); return d; };
 
 export async function cloud(cfg) {
@@ -67,6 +67,19 @@ export async function cloud(cfg) {
       must(await sb.from('shelf_guides').upsert({family_id: me.family_id, slug, title, subtitle, author, sessions, audience, couple: !!couple, cover, items, html, updated_at: new Date().toISOString()}, {onConflict: 'family_id,slug'}));
     },
     async removeGuide(slug) { must(await sb.from('shelf_guides').delete().eq('slug', slug)); },
+    async requests(person) {
+      if (person.type === 'kid') return kidMust(await sb.rpc('shelf_kid_requests', kidArgs(person))).requests;
+      const [asked, people] = await Promise.all([sb.from('shelf_requests').select('id,kid_id,user_id,title,author,why,status,slug,created_at').order('created_at', {ascending: false}), sb.from('members').select('user_id,display_name')]);
+      const names = Object.fromEntries(must(people).map(p => [p.user_id, p.display_name]));
+      return must(asked).map(({kid_id, user_id, created_at, ...r}) => ({...r, kid: kid_id, user: user_id, name: names[user_id], at: created_at}));
+    },
+    async ask(person, {title, author, why}) {
+      if (!title) throw new Error('Which book? Type its title.');
+      if (person.type === 'kid') return void kidMust(await sb.rpc('shelf_kid_request', {...kidArgs(person), p_title: title, p_author: author, p_why: why}));
+      must(await sb.from('shelf_requests').insert({family_id: me.family_id, user_id: me.user_id, title, author, why}));
+    },
+    async answerRequest(id, {status, slug}) { must(await sb.from('shelf_requests').update({status, slug}).eq('id', id)); },
+    async dropRequest(id) { must(await sb.from('shelf_requests').delete().eq('id', id)); },
     // Money for Couples: the two parents' shared answers, in the tables it already has.
     async couple() {
       const who = must(await sb.rpc('mfc_me')); const fam = who.family_id; const docs = {};

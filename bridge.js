@@ -32,6 +32,19 @@
   if (boot.place) location.hash = boot.place;
   window.addEventListener('hashchange', () => post({type: 'place', hash: location.hash}));
 
+  /* Read aloud with the best voice here: natural ones first (Edge has them), in this device's own English. */
+  const synth = window.speechSynthesis;
+  if (synth) {
+    const all = synth.getVoices.bind(synth), speak = synth.speak.bind(synth);
+    const rank = v => (/natural/i.test(v.name) ? 0 : 2) + (v.lang.replace('_', '-') === navigator.language ? 0 : 1);
+    const best = () => all().sort((a, b) => rank(a) - rank(b));
+    Object.defineProperty(synth, 'getVoices', {configurable: true, value: best});
+    Object.defineProperty(synth, 'speak', {configurable: true, value: u => {
+      if (!u.voice) { const v = best().find(x => /^en/i.test(x.lang)); if (v && /natural/i.test(v.name)) u.voice = v; }
+      speak(u);
+    }});
+  }
+
   /* Two-person guides: the partner's answers, relayed by the shelf (which holds the sign-in). */
   if (boot.couple) {
     const listeners = new Set(); const waiting = new Map(); let n = 0;
