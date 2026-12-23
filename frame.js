@@ -8,7 +8,8 @@ export async function openGuide(host, {html, title, work, kid = false, couple = 
   const boot = {id, origin: location.origin, stores: work.stores, place: work.place, kid, couple: couple && couple.me};
   // In a kid's section a guide may not call online services (such as Microsoft's voices); the browser's own voices still read aloud.
   const seal = kid ? `<meta http-equiv="Content-Security-Policy" content="connect-src 'none'">` : '';
-  const start = `${seal}<script>window.__SHELF=${embed(boot)}</script><script>${bridge}</script>`;
+  // The guides have their own dark mode too, so the Dark Reader extension leaves them alone.
+  const start = `${seal}<meta name="darkreader-lock"><script>window.__SHELF=${embed(boot)}</script><script>${bridge}</script>`;
   const at = html.match(/<head[^>]*>/i);
   const frame = document.createElement('iframe');
   frame.title = title;
