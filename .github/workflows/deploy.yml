@@ -1,0 +1,84 @@
+name: Test and deploy
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test "test/*.test.mjs"
+
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      BANK_OF_DAD: ${{ github.workspace }}/.deps/bank-of-dad
+      MONEY_FOR_COUPLES: ${{ github.workspace }}/.deps/money-for-couples
+    steps:
+      - uses: actions/checkout@v4
+      # The shelf builds on these two projects' real tables, so it is tested against them.
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/bank-of-dad
+          path: .deps/bank-of-dad
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ github.repository_owner }}/money-for-couples
+          path: .deps/money-for-couples
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: bash supabase/tests/run.sh
+      - run: bash supabase/tests/run.sh setup
+      - run: node --test test/cloud.db.mjs
+        env:
+          SHELF_PSQL: psql -d shelf_test
+
+  build:
+    if: github.ref == 'refs/heads/main'
+    needs: [app, database]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash build-site.sh site
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

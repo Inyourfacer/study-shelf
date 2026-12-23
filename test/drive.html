@@ -1,0 +1,26 @@
+<!doctype html><meta charset="utf-8"><title>Guide driver (tests only)</title><link rel="stylesheet" href="../style.css">
+<style>.reader{position:static;height:100vh}</style><div id="host" class="reader"></div>
+<script type="module">
+/* Opens a guide exactly as the shelf does, plus a small helper inside the page so a test can click through it.
+   window.open_(slug, {kid, couple}) opens; window.run(fn) runs fn inside the guide; window.store holds what was saved. */
+import {openGuide} from '../frame.js';
+import {Work} from '../work.js';
+import {merge} from '../progress.js';
+window.store = {}; let shut, frame, n = 0;
+const helper = '<script>addEventListener("message",async e=>{if(!e.data||!e.data.run)return;let r,err;try{r=await (0,eval)("("+e.data.run+")")(e.data.arg)}catch(x){err=x.stack||String(x)}parent.postMessage({ran:e.data.n,r,err},"*")});window.ERRS=[];addEventListener("error",e=>ERRS.push(e.message));addEventListener("unhandledrejection",e=>ERRS.push(String(e.reason&&e.reason.message||e.reason)));<\/script>';
+window.open_ = async (slug, {kid = false, couple = null, who = 'x'} = {}) => {
+  if (shut) { shut(); await window.work.close(); }
+  localStorage.clear();
+  const html = await fetch('../dev-books/' + slug + '.html').then(r => r.text());
+  const k = who + '|' + slug;
+  window.work = new Work({backend: {save: async (p, s, patch) => { store[k] = merge(store[k] || {}, patch); }}, person: {key: who}, slug, doc: store[k], couple: !!couple, wait: 50});
+  shut = await openGuide(document.querySelector('#host'), {html: html.replace(/<head[^>]*>/i, m => m + helper), title: slug, work, kid, couple});
+  frame = document.querySelector('iframe'); await new Promise(r => { frame.onload = r; }); await new Promise(r => setTimeout(r, 300));
+};
+window.run = (fn, arg) => new Promise((ok, no) => {
+  const id = ++n; const hear = e => { if (!e.data || e.data.ran !== id) return; removeEventListener('message', hear); e.data.err ? no(new Error(e.data.err)) : ok(e.data.r); };
+  addEventListener('message', hear); frame.contentWindow.postMessage({run: String(fn), arg, n: id}, '*');
+});
+window.ready = true;
+</script><script src="crawl.js">
+</script>

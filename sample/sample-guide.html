@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sample Study Guide</title>
+<meta name="claude:search" content="A sample study guide with two sessions, read-aloud lectures, exercises, quizzes and a plan to fill in.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Figtree:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfaf7,#11131a);--ink:light-dark(#1b1d26,#e9eaf2);--muted:light-dark(#545869,#aaaec0);
+--line:light-dark(#e2e0da,#2c303d);--panel:light-dark(#f2f0ea,#1a1d27);
+--ok:light-dark(#1d6b37,#8fdca6);--bad:light-dark(#a8261f,#ffa29b);
+--side:light-dark(#24304f,#0b0e16);--accent:light-dark(#31539c,#9cb8ff);
+--serif:Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-wrap:anywhere}
+h1,h2,.brand{font-family:var(--serif);line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(28px,5vw,44px);margin:4px 0 10px}
+h2{font-size:24px;margin:40px 0 12px}
+h3{font-size:17px;margin:0 0 8px}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+button,select,input[type=number]{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 13px}
+button{cursor:pointer}
+button.pri,button.on{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);resize:vertical}
+input[type=range]{width:100%;min-height:32px;accent-color:var(--accent)}
+.layout{display:grid;grid-template-columns:270px minmax(0,1fr);min-height:100vh}
+nav{background:var(--side);color:#f2f3fa;padding:20px 14px;position:sticky;top:0;height:100vh;overflow-y:auto}
+nav a{display:block;color:inherit;text-decoration:none;padding:10px 8px;border-radius:8px;font-size:15px;line-height:1.3}
+nav a.cur{background:rgba(255,255,255,.17);font-weight:600}
+nav .brand{font-size:21px;margin:0 8px 10px}
+.prog{height:6px;margin:0 8px 14px;border-radius:3px;background:rgba(255,255,255,.2)}
+.prog div{height:6px;border-radius:3px;background:#fff}
+nav .tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:18px}
+nav .tools button{background:transparent;color:inherit;border-color:rgba(255,255,255,.4);font-size:14px}
+.bar{display:none}
+main{width:100%;max-width:900px;padding:28px clamp(16px,4vw,48px) calc(80px + env(safe-area-inset-bottom))}
+main:focus{outline:none}
+.muted{color:var(--muted)}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:12px 0;background:var(--panel)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px}
+.grid .card{margin:0}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.player{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 0;margin:0}
+.player select{flex:0 0 auto}
+.player select.voice{flex:1 1 140px;width:0}
+.lec p{font-family:var(--serif);font-size:18px;line-height:1.75;margin:0;padding:9px 12px;border-left:3px solid transparent;border-radius:8px;cursor:pointer}
+.lec p.speaking{background:var(--panel);border-left-color:var(--accent)}
+.lec h3{margin:20px 12px 6px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0}
+.opt.right{border-color:var(--ok);color:var(--ok);font-weight:600}
+.opt.wrong{border-color:var(--bad);color:var(--bad)}
+.good{color:var(--ok)}.poor{color:var(--bad)}
+.motif svg{max-width:100%;height:auto}
+.flow{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-size:15px;min-height:44px}
+.flow input{width:20px;height:20px;accent-color:var(--accent);margin:0}
+.art{margin:1.2rem 0}
+.art svg{max-width:100%;height:auto;display:block;margin:0 auto}
+.credit{margin-top:48px;border-top:1px solid var(--line);padding-top:16px;font-size:14px;color:var(--muted)}
+@media (max-width:820px){
+.layout{display:block}
+.bar{display:flex;gap:12px;align-items:center;position:sticky;top:0;z-index:10;background:var(--side);color:#f2f3fa;padding:8px 14px;height:60px}
+.bar button{flex:none;white-space:nowrap;background:transparent;color:inherit;border-color:rgba(255,255,255,.4)}
+.bar b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav{display:none;position:fixed;top:60px;left:0;right:0;bottom:0;height:auto;z-index:9}
+nav.open{display:block}
+.player{top:60px;gap:6px}
+.player button{padding:8px 11px}
+.lec p{font-size:17px;padding:8px 8px}
+}
+
+:root{--side:light-dark(#123f3a,#08201d);--accent:light-dark(#0b6f60,#62d8c0);--serif:"Fraunces",Georgia,serif;--sans:"Figtree",system-ui,sans-serif}
+</style>
+</head>
+<body>
+<header class="bar"><button id="menu" aria-expanded="false">Menu</button><b id="barTitle"></b></header>
+<div class="layout">
+<nav id="nav" aria-label="Sessions"></nav>
+<main id="main" tabindex="-1"></main>
+</div>
+<script>window.SG={"slug": "sample-guide", "title": "Sample Study Guide", "subtitle": "A tiny two-session sample that shows every content field.", "searchText": "A sample study guide with two sessions, read-aloud lectures, exercises, quizzes and a plan to fill in.", "depth": "short", "people": ["You"], "book": {"title": "A Sample Book", "author": "A. N. Author", "year": "2026", "buyUrl": "https://example.com/book"}, "sourceNote": "Invented text for testing the template. A real guide says what it was built from. Lectures here are far shorter than a real one.", "theme": {"side": ["#123f3a", "#08201d"], "accent": ["#0b6f60", "#62d8c0"], "headingFont": "Fraunces", "bodyFont": "Figtree", "motif": "\u003csvg viewBox='0 0 300 40' width='300' role='img' aria-label='A rising line'>\u003cpath d='M2 36 L80 28 L140 30 L220 14 L298 4' fill='none' stroke='currentColor' stroke-width='4'/>\u003c/svg>"}, "sessions": [{"id": "pay-yourself", "title": "Pay yourself first", "minutes": 15, "highlights": [{"title": "Order matters", "text": "Save when the money arrives, before spending starts."}, {"title": "Automate it", "text": "A standing transfer removes the monthly decision."}], "lecture": [{"heading": "The idea", "text": "Most people save whatever is left at the end of the month. Usually nothing is left. The fix is to move savings out first, on the day you are paid."}, {"text": "Then you live on the rest. You do not need more willpower. You need one decision, made once, that repeats by itself."}], "exercises": [{"type": "sort", "id": "first-or-last", "title": "First or last?", "intro": "Which habit is this?", "options": ["Saves first", "Saves last"], "items": [{"text": "A transfer runs the morning your pay lands.", "answer": "Saves first", "why": "The money leaves before you can spend it."}, {"text": "You check what remains on the 30th.", "answer": "Saves last", "why": "Spending had first claim."}]}, {"type": "allocate", "id": "split", "title": "Split a paycheck", "intro": "Place every dollar.", "items": ["Savings", "Fixed costs", "Everything else"], "total": 2000, "unit": "dollars"}], "factcheck": [{"claim": "Sample claim for layout testing.", "update": "Sample correction. A real guide cites a real source.", "url": "https://example.com/source", "asOf": "2026-12-13"}], "quiz": [{"q": "When should the savings transfer run?", "options": ["At month end", "On payday", "Whenever you remember"], "answer": 1, "why": "Payday gives savings first claim."}]}, {"id": "what-you-value", "title": "Spend on what you value", "minutes": 15, "highlights": [{"title": "Choose", "text": "Spend freely on a few things and cut the rest."}], "lecture": [{"text": "A budget is easier to keep when it protects something you love. Name those things first. Then look for spending you would not miss."}], "exercises": [{"type": "rate", "id": "values", "title": "What matters", "intro": "Score each one.", "items": ["Travel", "Eating out", "Time with family"], "low": "barely", "high": "a lot"}, {"type": "reflect", "id": "cut", "title": "One cut", "intro": "Be specific.", "prompts": ["What would you stop paying for this month?"]}], "factcheck": [], "quiz": [{"q": "What comes first?", "options": ["Naming what you value", "Cutting everything"], "answer": 0, "why": "Cuts stick when they protect something."}]}], "final": [{"q": "What makes saving reliable?", "options": ["Automation", "Willpower"], "answer": 0, "why": "An automatic transfer needs no monthly choice."}], "capstone": {"title": "Your plan", "intro": "Write it in your own words.", "fields": [{"id": "transfer", "label": "My automatic transfer", "hint": "Amount, day and account."}, {"id": "protect", "label": "What I will spend on gladly", "hint": "One or two things."}]}, "audience": "kids"};</script>
+<script>
+
+</script>
+<script>
+(()=>{
+const D=window.SG,$=s=>document.querySelector(s),KEY='sg-'+D.slug;
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const people=D.people&&D.people.length?D.people:['You'];
+let ST={},memoryOnly=false;
+try{ST=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){memoryOnly=true}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){memoryOnly=true}};
+const store=k=>({get:d=>ST[k]===undefined?d:ST[k],set:v=>{ST[k]=v;save()}});
+const el=(tag,cls,html)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(html!==undefined)n.innerHTML=html;return n};
+const theme=store('theme');
+const applyTheme=()=>{const t=theme.get('');if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme};
+
+/* read aloud: one utterance per sentence, because long utterances cut off in some browsers */
+const synth=window.speechSynthesis;let run=0;
+const stop=()=>{run++;if(synth)synth.cancel();document.querySelectorAll('.speaking').forEach(p=>p.classList.remove('speaking'))};
+const voices=()=>(synth?synth.getVoices():[]).filter(v=>v.lang.startsWith('en'))
+  .sort((a,b)=>/natural|online|premium|enhanced/i.test(b.name)-/natural|online|premium|enhanced/i.test(a.name));
+/* With "skip punctuation" on, the voice reads a whole paragraph straight through instead of
+   stopping at every full stop. Decimal points and thousands separators are left alone so
+   numbers still read correctly, and apostrophes stay so contractions survive. */
+const flowOn=()=>store('nopunct').get(true)!==false;
+const unpunct=s=>s
+  .replace(/(\d)\.(\d)/g,'$1\u0001$2').replace(/(\d),(\d)/g,'$1\u0002$2')
+  .replace(/[.,;:!?"\u201c\u201d\u201e()\[\]\u2014\u2013\u2026]+/g,' ')
+  .replace(/\u0001/g,'.').replace(/\u0002/g,',')
+  .replace(/\s+/g,' ').trim();
+function chop(text){
+  if(!flowOn())return text.match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g)||[];
+  const w=unpunct(text).split(' ').filter(Boolean),out=[];
+  for(let i=0;i<w.length;i+=45)out.push(w.slice(i,i+45).join(' '));
+  return out.length?out:[text];
+}
+
+function speak(paras,from){
+  stop();const mine=run;
+  const para=i=>{
+    if(mine!==run||i>=paras.length)return;
+    document.querySelectorAll('.speaking').forEach(p=>p.classList.remove('speaking'));
+    paras[i].classList.add('speaking');paras[i].scrollIntoView({block:'center',behavior:'smooth'});
+    const parts=chop(paras[i].textContent);
+    const say=j=>{
+      if(mine!==run)return;
+      if(j>=parts.length)return para(i+1);
+      const u=new SpeechSynthesisUtterance(parts[j]);
+      const v=voices().find(v=>v.name===store('voice').get(''))||voices()[0];
+      if(v)u.voice=v;
+      u.rate=+store('rate').get(1);u.onend=()=>say(j+1);synth.speak(u);
+    };
+    say(0);
+  };
+  para(from);
+}
+
+function player(box){
+  const bar=el('div','row player');
+  if(!synth){bar.textContent='This browser cannot read aloud.';return bar}
+  const play=el('button','pri','Listen'),pause=el('button','','Pause'),end=el('button','','Stop'),rate=el('select'),voice=el('select');
+  rate.setAttribute('aria-label','Speed');voice.setAttribute('aria-label','Voice');voice.className='voice';
+  rate.innerHTML=[0.8,0.9,1,1.15,1.3,1.5,1.75,2].map(r=>`<option value="${r}">${r}×</option>`).join('');
+  rate.value=store('rate').get(1);rate.onchange=()=>store('rate').set(rate.value);
+  const fill=()=>{voice.innerHTML=voices().map(v=>`<option>${esc(v.name)}</option>`).join('')||'<option>Default voice</option>';const s=store('voice').get('');if(s)voice.value=s};
+  fill();synth.onvoiceschanged=fill;voice.onchange=()=>store('voice').set(voice.value);
+  const paras=()=>[...box.querySelectorAll('p')];
+  play.onclick=()=>speak(paras(),0);
+  pause.onclick=()=>synth.paused?synth.resume():synth.pause();
+  end.onclick=stop;
+  box.onclick=e=>{const p=e.target.closest('p');if(p)speak(paras(),paras().indexOf(p))};
+  const flowBox=el('label','flow');
+  const flow=document.createElement('input');flow.type='checkbox';flow.checked=flowOn();
+  flow.setAttribute('aria-label','Skip punctuation so the voice does not pause at every full stop');
+  flow.onchange=()=>{store('nopunct').set(flow.checked);stop()};
+  flowBox.append(flow,document.createTextNode('Skip punctuation'));
+  bar.append(play,pause,end,rate,voice,flowBox);return bar;
+}
+
+function quiz(list,key){
+  const wrap=el('div'),s=store(key);
+  const draw=()=>{
+    const a=s.get({});wrap.innerHTML='';
+    list.forEach((q,i)=>{
+      const c=el('div','card',`<h3>${i+1}. ${esc(q.q)}</h3>`);
+      q.options.forEach((o,j)=>{
+        const done=a[i]!==undefined;
+        const b=el('button','opt'+(done&&j===q.answer?' right':done&&j===a[i]?' wrong':''),esc(o)+(done&&j===q.answer?' ✓':done&&j===a[i]?' ✗':''));
+        b.disabled=done;b.onclick=()=>{s.set({...a,[i]:j});draw()};c.append(b);
+      });
+      if(a[i]!==undefined)c.append(el('p','muted',esc(q.why)));
+      wrap.append(c);
+    });
+    const n=Object.keys(a).length,right=list.filter((q,i)=>a[i]===q.answer).length;
+    const foot=el('div','row',`<b>${right} of ${n} answered correctly (${list.length} questions)</b>`);
+    if(n){const r=el('button','','Try again');r.onclick=()=>{s.set({});draw()};foot.append(r)}
+    wrap.append(foot);
+  };
+  draw();return wrap;
+}
+
+function perPerson(box,draw){
+  if(people.length<2)return draw(box,0);
+  const tabs=el('div','row'),body=el('div');
+  people.forEach((p,i)=>{const b=el('button',i?'':'on',esc(p));b.onclick=()=>{[...tabs.children].forEach((x,j)=>x.classList.toggle('on',i===j));body.innerHTML='';draw(body,i)};tabs.append(b)});
+  box.append(tabs,body);draw(body,0);
+}
+
+const kinds={
+  sort(box,x,s){
+    const draw=()=>{
+      const a=s.get({});box.innerHTML='';
+      x.items.forEach((it,i)=>{
+        const c=el('div','card',`<div>${esc(it.text)}</div>`),row=el('div','row');
+        x.options.forEach(o=>{const b=el('button',a[i]===o?'on':'',esc(o));b.onclick=()=>{s.set({...a,[i]:o});draw()};row.append(b)});
+        c.append(row);
+        if(a[i]!==undefined)c.append(el('div',a[i]===it.answer?'good':'poor',`${a[i]===it.answer?'Yes.':'Not quite: '+esc(it.answer)+'.'} ${esc(it.why)}`));
+        box.append(c);
+      });
+    };
+    draw();
+  },
+  reflect(box,x,s){perPerson(box,(body,p)=>{
+    x.prompts.forEach((q,i)=>{
+      const l=el('label','',`<p><b>${esc(q)}</b></p>`),t=el('textarea');
+      t.value=(s.get({})[p+'-'+i])||'';t.oninput=()=>s.set({...s.get({}),[p+'-'+i]:t.value});
+      l.append(t);body.append(l);
+    });
+  })},
+  rate(box,x,s){perPerson(box,(body,p)=>{
+    const out=el('div','card');
+    const rank=()=>{const a=s.get({});const r=x.items.map((n,i)=>[n,a[p+'-'+i]]).filter(v=>v[1]).sort((m,n)=>n[1]-m[1]);out.innerHTML=r.length?'<h3>Your ranking</h3><ol>'+r.map(v=>`<li>${esc(v[0])} (${v[1]})</li>`).join('')+'</ol>':'Move a slider to see your ranking.'};
+    x.items.forEach((n,i)=>{
+      const l=el('label','',`<p><b>${esc(n)}</b> <span class="muted">1 = ${esc(x.low)}, 5 = ${esc(x.high)}</span></p>`),r=el('input');
+      r.type='range';r.min=1;r.max=5;r.value=s.get({})[p+'-'+i]||3;
+      r.oninput=()=>{s.set({...s.get({}),[p+'-'+i]:+r.value});rank()};
+      l.append(r);body.append(l);
+    });
+    body.append(out);rank();
+  })},
+  allocate(box,x,s){perPerson(box,(body,p)=>{
+    const out=el('b');
+    const sum=()=>{const a=s.get({});const left=x.total-x.items.reduce((t,_,i)=>t+(+a[p+'-'+i]||0),0);out.textContent=left<0?`Over by ${-left} ${x.unit}`:`${left} ${x.unit} left to place`;out.className=left<0?'poor':''};
+    x.items.forEach((n,i)=>{
+      const l=el('label','row',`<span style="flex:1 1 180px">${esc(n)}</span>`),f=el('input');
+      f.type='number';f.min=0;f.inputMode='numeric';f.style.width='120px';f.value=s.get({})[p+'-'+i]??'';
+      f.oninput=()=>{s.set({...s.get({}),[p+'-'+i]:f.value});sum()};
+      l.append(f);body.append(l);
+    });
+    body.append(out);sum();
+  })},
+  custom(box,x,s){const f=(window.SG_CUSTOM||{})[x.name];if(f)f(box,x,s);else box.textContent='This activity is missing.'}
+};
+
+const doneMap=()=>store('done').get({});
+const pages=[{id:'start',title:'Start'},...D.sessions.map((s,i)=>({id:s.id,title:`${i+1}. ${s.title}`,s})),{id:'final',title:'Final exam'},{id:'capstone',title:D.capstone.title},{id:'progress',title:'Move progress'}];
+
+function nav(cur){
+  const n=$('#nav'),d=doneMap(),count=D.sessions.filter(s=>d[s.id]).length;
+  n.innerHTML=`<div class="brand">${esc(D.title)}</div><div class="prog" role="img" aria-label="${count} of ${D.sessions.length} sessions done"><div style="width:${100*count/D.sessions.length}%"></div></div>`+
+    pages.map(p=>`<a href="#${p.id}" class="${p.id===cur?'cur':''}">${esc(p.title)}${d[p.id]?' ✓':''}</a>`).join('');
+  const t=el('div','tools');
+  [['Light','light'],['Dark','dark'],['Auto','']].forEach(([label,v])=>{const b=el('button','',label);b.setAttribute('aria-pressed',theme.get('')===v);b.onclick=()=>{theme.set(v);applyTheme();nav(cur)};t.append(b)});
+  n.append(t);
+}
+
+const book=D.book,credit=`A companion to <i>${esc(book.title)}</i> by ${esc(book.author)}${book.year?' ('+esc(book.year)+')':''}. The ideas are the author's. This guide is unofficial and does not replace the book. <a href="${esc(book.buyUrl)}" target="_blank" rel="noopener">Buy and read it</a>.`;
+
+const views={
+  start(m){
+    m.innerHTML=`<h1>${esc(D.title)}</h1><p class="muted">${esc(D.subtitle)}</p><div class="motif">${(D.theme||{}).motif||''}</div><div class="card">${credit}</div><p class="muted">${esc(D.sourceNote)}</p><div class="grid">`+
+      D.sessions.map((s,i)=>`<div class="card"><h3><a href="#${s.id}">${i+1}. ${esc(s.title)}</a></h3><span class="muted">${esc(s.minutes)} min${doneMap()[s.id]?' · done':''}</span></div>`).join('')+'</div>';
+  },
+  session(m,s){
+    m.innerHTML=`<p class="muted">${esc(s.minutes)} minutes</p><h1>${esc(s.title)}</h1>${s.art?`<div class="art">${s.art}</div>`:''}<div class="grid">${s.highlights.map(h=>`<div class="card"><h3>${esc(h.title)}</h3>${esc(h.text)}</div>`).join('')}</div><h2>Lecture</h2><p class="muted">Tap any paragraph to listen from there.</p>`;
+    const lec=el('div','lec',s.lecture.map(l=>(l.heading?`<h3>${esc(l.heading)}</h3>`:'')+`<p>${esc(l.text)}</p>`).join(''));
+    const listen=el('section');listen.append(player(lec),lec);m.append(listen);
+    s.exercises.forEach(x=>{
+      m.append(el('h2','',esc(x.title)),el('p','muted',esc(x.intro)));
+      const box=el('div');m.append(box);kinds[x.type](box,x,store('ex-'+s.id+'-'+x.id));
+    });
+    m.append(el('h2','','Fact check'));
+    if(!s.factcheck.length)m.append(el('p','muted','Checked: no corrections or updates found for this session.'));
+    s.factcheck.forEach(f=>m.append(el('div','card',`<p><b>The claim:</b> ${esc(f.claim)}</p><p><b>What to know:</b> ${esc(f.update)}</p><a href="${esc(f.url)}" target="_blank" rel="noopener">Source</a> <span class="muted">checked ${esc(f.asOf)}</span>`)));
+    if(s.discussion&&s.discussion.length)m.append(el('h2','','Discuss'),el('ul','',s.discussion.map(q=>`<li>${esc(q)}</li>`).join('')));
+    m.append(el('h2','','Quiz'),quiz(s.quiz,'quiz-'+s.id));
+    const b=el('button','pri',doneMap()[s.id]?'Done ✓ (tap to undo)':'Mark session done');
+    b.onclick=()=>{const d=doneMap();store('done').set({...d,[s.id]:!d[s.id]});b.textContent=!d[s.id]?'Done ✓ (tap to undo)':'Mark session done';nav(s.id)};
+    const row=el('div','row');row.append(b);
+    const next=pages[pages.findIndex(p=>p.id===s.id)+1];
+    row.append(el('a','',`Next: ${esc(next.title)}`));row.lastChild.href='#'+next.id;m.append(row);
+  },
+  final(m){m.innerHTML='<h1>Final exam</h1>';m.append(quiz(D.final,'final'))},
+  capstone(m){
+    const c=D.capstone,s=store('capstone');
+    m.innerHTML=`<h1>${esc(c.title)}</h1><p class="muted">${esc(c.intro)}</p>`;
+    people.forEach((who,p)=>{
+      if(people.length>1)m.append(el('h2','',esc(who)));
+      c.fields.forEach(f=>{const l=el('label','',`<p><b>${esc(f.label)}</b><br><span class="muted">${esc(f.hint)}</span></p>`),t=el('textarea');t.value=s.get({})[p+'-'+f.id]||'';t.oninput=()=>s.set({...s.get({}),[p+'-'+f.id]:t.value});l.append(t);m.append(l)});
+    });
+    const out=el('textarea');out.readOnly=true;out.hidden=true;
+    const b=el('button','pri','Copy my plan');
+    b.onclick=()=>copy(people.map((who,p)=>(people.length>1?who+'\n':'')+c.fields.map(f=>f.label+'\n'+(s.get({})[p+'-'+f.id]||'(blank)')).join('\n\n')).join('\n\n'),out,b);
+    m.append(b,out);
+  },
+  progress(m){
+    m.innerHTML='<h1>Move progress</h1><p>'+(window.SHELF?'Your answers are saved on your shelf and follow you to other devices. To bring in answers from an older copy of this guide, paste its code below.':'Your answers stay in this browser. To continue on another device, copy your code here and paste it there.')+'</p>';
+    const out=el('textarea');out.readOnly=true;out.hidden=true;
+    const c=el('button','pri','Copy my code');c.onclick=()=>copy(JSON.stringify({guide:D.slug,data:ST}),out,c);
+    const inp=el('textarea');inp.placeholder='Paste a code here';inp.setAttribute('aria-label','Progress code');
+    const load=el('button','','Load code'),msg=el('p');
+    load.onclick=()=>{try{const v=JSON.parse(inp.value);if(v.guide!==D.slug||!v.data)throw 0;Object.assign(ST,v.data);save();applyTheme();nav('progress');msg.textContent='Loaded. Items in the code replaced the same items here.'}catch(e){msg.textContent='That is not a progress code for this guide.'}};
+    m.append(c,out,el('h2','','Load from another device'),inp,load,msg);
+  }
+};
+
+function copy(text,box,btn){
+  const show=()=>{box.hidden=false;box.value=text;box.select();btn.textContent='Select the text below and copy it'};
+  try{navigator.clipboard.writeText(text).then(()=>btn.textContent='Copied',show)}catch(e){show()}
+}
+
+function route(){
+  stop();
+  const id=location.hash.slice(1),page=pages.find(p=>p.id===id)||pages[0],m=$('#main');
+  m.innerHTML='';
+  if(page.s)views.session(m,page.s);else views[page.id](m);
+  if(memoryOnly)m.prepend(el('p','poor','This browser is not saving progress. Copy your code under Move progress before closing.'));
+  m.append(el('div','credit',credit));
+  nav(page.id);$('#nav').classList.remove('open');$('#menu').setAttribute('aria-expanded','false');
+  window.scrollTo(0,0);m.focus({preventScroll:true});
+}
+
+$('#barTitle').textContent=D.title;
+$('#menu').onclick=()=>$('#menu').setAttribute('aria-expanded',$('#nav').classList.toggle('open'));
+window.addEventListener('hashchange',route);
+window.addEventListener('pagehide',stop);
+applyTheme();route();
+})();
+
+</script>
+</body>
+</html>
